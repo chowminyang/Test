@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>What's the Time, Mr Wolf?</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 3em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .setup-panel {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .setup-panel h2 {
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+
+        .player-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .player-input input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .player-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .player-tag {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .player-tag button {
+            background: rgba(255,255,255,0.3);
+            border: none;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .game-panel {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .message-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            min-height: 80px;
+            border-left: 5px solid #667eea;
+            font-size: 18px;
+            white-space: pre-line;
+        }
+
+        .game-board {
+            position: relative;
+            height: 400px;
+            background: linear-gradient(to right, #90EE90 0%, #90EE90 2%, #87CEEB 2%, #87CEEB 98%, #FFD700 98%, #FFD700 100%);
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .track-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: repeating-linear-gradient(
+                to bottom,
+                transparent,
+                transparent 19%,
+                rgba(0,0,0,0.1) 19%,
+                rgba(0,0,0,0.1) 20%
+            );
+        }
+
+        .start-line, .finish-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .start-line {
+            left: 0;
+            background: rgba(144, 238, 144, 0.8);
+        }
+
+        .finish-line {
+            right: 0;
+            background: rgba(255, 215, 0, 0.8);
+        }
+
+        .player-marker {
+            position: absolute;
+            transition: left 0.5s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .player-icon {
+            font-size: 30px;
+        }
+
+        .player-name {
+            background: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-top: 2px;
+            border: 2px solid #667eea;
+            white-space: nowrap;
+        }
+
+        .player-marker.caught .player-icon {
+            filter: grayscale(100%);
+            opacity: 0.5;
+        }
+
+        .player-marker.safe .player-icon::after {
+            content: '👑';
+            position: absolute;
+            top: -10px;
+            left: -5px;
+        }
+
+        .wolf {
+            position: absolute;
+            right: 2%;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 80px;
+            transition: all 0.5s ease;
+        }
+
+        .wolf.chasing {
+            animation: shake 0.5s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateY(-50%) rotate(-5deg); }
+            50% { transform: translateY(-50%) rotate(5deg); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐺 What's the Time, Mr Wolf? 🕐</h1>
+
+        <div id="setupPanel" class="setup-panel">
+            <h2>Setup Game</h2>
+            <div class="player-input">
+                <input type="text" id="playerNameInput" placeholder="Enter player name" onkeypress="if(event.key==='Enter') addPlayer()">
+                <button onclick="addPlayer()">Add Player</button>
+            </div>
+            <div class="player-list" id="playerList"></div>
+            <div style="margin-top: 20px; text-align: center;">
+                <button onclick="startGame()" id="startButton" disabled>Start Game</button>
+            </div>
+        </div>
+
+        <div id="gamePanel" class="game-panel hidden">
+            <div class="message-box" id="messageBox">
+                Welcome! Click "Ask Mr Wolf" to start playing!
+            </div>
+
+            <div class="game-board">
+                <div class="track-lines"></div>
+                <div class="start-line">START</div>
+                <div class="finish-line">FINISH</div>
+                <div id="playersContainer"></div>
+                <div class="wolf" id="wolf">🐺</div>
+            </div>
+
+            <div class="controls">
+                <button onclick="askMrWolf()" id="askButton">What's the time, Mr Wolf?</button>
+                <button onclick="resetGame()">New Game</button>
+            </div>
+
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-label">Turn</div>
+                    <div class="stat-value" id="turnCount">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Last Time</div>
+                    <div class="stat-value" id="lastTime">-</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Active Players</div>
+                    <div class="stat-value" id="activePlayers">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let players = [];
+        let gameState = null;
+
+        function addPlayer() {
+            const input = document.getElementById('playerNameInput');
+            const name = input.value.trim();
+
+            if (name && !players.includes(name)) {
+                players.push(name);
+                updatePlayerList();
+                input.value = '';
+                document.getElementById('startButton').disabled = players.length === 0;
+            }
+        }
+
+        function removePlayer(name) {
+            players = players.filter(p => p !== name);
+            updatePlayerList();
+            document.getElementById('startButton').disabled = players.length === 0;
+        }
+
+        function updatePlayerList() {
+            const list = document.getElementById('playerList');
+            list.innerHTML = players.map(name => `
+                <div class="player-tag">
+                    <span>${name}</span>
+                    <button onclick="removePlayer('${name}')">×</button>
+                </div>
+            `).join('');
+        }
+
+        async function startGame() {
+            if (players.length === 0) return;
+
+            const response = await fetch('/mr-wolf/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ players: players })
+            });
+
+            gameState = await response.json();
+            document.getElementById('setupPanel').classList.add('hidden');
+            document.getElementById('gamePanel').classList.remove('hidden');
+            updateGameDisplay();
+        }
+
+        async function askMrWolf() {
+            const response = await fetch('/mr-wolf/ask', {
+                method: 'POST'
+            });
+
+            gameState = await response.json();
+            updateGameDisplay();
+        }
+
+        async function resetGame() {
+            players = [];
+            gameState = null;
+            document.getElementById('setupPanel').classList.remove('hidden');
+            document.getElementById('gamePanel').classList.add('hidden');
+            document.getElementById('playerList').innerHTML = '';
+            document.getElementById('startButton').disabled = true;
+        }
+
+        function updateGameDisplay() {
+            if (!gameState) return;
+
+            // Update message
+            document.getElementById('messageBox').textContent = gameState.message;
+
+            // Update stats
+            document.getElementById('turnCount').textContent = gameState.turn_count;
+            document.getElementById('lastTime').textContent = gameState.last_time || '-';
+            const activePlayers = gameState.players.filter(p => !p.is_caught && !p.is_safe).length;
+            document.getElementById('activePlayers').textContent = activePlayers;
+
+            // Update wolf
+            const wolf = document.getElementById('wolf');
+            if (gameState.is_dinner_time) {
+                wolf.classList.add('chasing');
+            } else {
+                wolf.classList.remove('chasing');
+            }
+
+            // Update player positions
+            const container = document.getElementById('playersContainer');
+            const playerIcons = ['🏃', '🏃‍♀️', '👦', '👧', '🧒', '👶', '🧑', '👨', '👩'];
+
+            container.innerHTML = gameState.players.map((player, index) => {
+                const position = (player.position / gameState.finish_line) * 96 + 2; // 2-98% (accounting for start/finish zones)
+                const top = 20 + (index * 70); // Spread players vertically
+                const icon = playerIcons[index % playerIcons.length];
+                const classes = ['player-marker'];
+                if (player.is_caught) classes.push('caught');
+                if (player.is_safe) classes.push('safe');
+
+                return `
+                    <div class="${classes.join(' ')}" style="left: ${position}%; top: ${top}px;">
+                        <div class="player-icon">${icon}</div>
+                        <div class="player-name">${player.name}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // Disable ask button if game is over
+            document.getElementById('askButton').disabled = gameState.game_over;
+        }
+    </script>
+</body>
+</html>
